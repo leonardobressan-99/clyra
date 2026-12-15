@@ -10,6 +10,19 @@ Design and front end by [Leonardo Bressan](https://www.leonardobressan.com).
 
 ![Overview](docs/overview.png)
 
+**Design system:** https://leonardobressan-99.github.io/clyra/design-system/
+
+## Design system
+
+Clyra's foundations, components, patterns and templates are documented in [`design-system/`](design-system/), built with the product's own stylesheets so every example is the real component:
+
+- **Foundations**: colour (with live contrast checks), typography measured from the app, spacing, radius and elevation, motion, icons, theming, voice and content.
+- **Components**: 23 components with live examples, configurators, usage guidance and accessibility notes.
+- **Patterns and templates**: Ask Clyra, things to do, answers with charts, run progress, endpoint health, the trust ledger and full pages from the running prototype.
+- **Tokens**: [`tokens.css`](tokens.css) and [`tokens.json`](tokens.json), the single source for colour, type, spacing, radius, elevation and motion in light and dark.
+
+The stylesheet was consolidated around these tokens and checked with a computed-style diff over about 100 screens and states (see [`tools/`](tools/)).
+
 ## What you can try
 
 - **Overview**: what needs attention today, live endpoints and an "Ask Clyra" box.
@@ -29,7 +42,7 @@ Everything runs in the browser. Actions are simulated and state is kept in `loca
 
 Open `index.html` in a browser. No build step or server is needed.
 
-The app is split into modules in `src/`. `app.js` is those files joined in order:
+Styles are `tokens.css` (design tokens) and `styles.css` (components). The app is split into modules in `src/`. `app.js` is those files joined in order:
 
 ```sh
 cat src/01-core.js src/02-data.js src/03-shell.js src/04-pages.js src/05-overlays.js src/06-actions.js > app.js

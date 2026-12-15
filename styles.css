@@ -171,7 +171,7 @@ kbd { font: 500 10px var(--mono); color: var(--muted); border: 1px solid var(--l
 .btn.ghost { border-color: transparent; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { color: var(--ink); transform: none; }
 .btn.danger.solid { background: var(--err); border-color: var(--err); color: #fff; }
-.btn.sm { border-radius: 6px; }
+
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .42; }
 .btn kbd { background: transparent; border-color: currentColor; color: inherit; opacity: .55; }

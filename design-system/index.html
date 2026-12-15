@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clyra Design System</title>
+    <meta name="description" content="Foundations, components, patterns and templates of Clyra, a tabular-data foundation-model platform. Design and front end by Leonardo Bressan." />
+    <meta name="theme-color" content="#f2f3f1" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <!-- The product's own stylesheets: every example on this site is the real component -->
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="./ds.css" />
+  </head>
+  <body>
+    <a class="dsx-skip" href="#dsx-main">Skip to content</a>
+    <header class="dsx-top">
+      <button class="icon-btn ghost dsx-menu" data-ds="menu" aria-label="Open navigation"></button>
+      <a class="dsx-logo" href="#/" aria-label="Clyra Design System home">
+        <span class="dsx-logo-tile"><span class="brand-mark inv" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <span><b>Clyra</b> Design System</span>
+        <span class="tag dsx-ver">v1.0</span>
+      </a>
+      <div class="dsx-search">
+        <span class="dsx-search-ico" aria-hidden="true"></span>
+        <input id="dsx-q" type="search" placeholder="Search components, tokens, patterns" aria-label="Search the design system" autocomplete="off" />
+        <kbd>⌘K</kbd>
+        <div class="dsx-results" id="dsx-results" role="listbox" hidden></div>
+      </div>
+      <div class="dsx-top-actions">
+        <button class="icon-btn ghost" data-ds="theme" aria-label="Switch to dark theme" title="Switch theme"></button>
+        <a class="btn sm ghost dsx-hide-sm" href="https://github.com/leonardobressan-99/clyra" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn sm primary" href="../">Open the app</a>
+      </div>
+    </header>
+    <div class="dsx-scrim" data-ds="menu"></div>
+    <div class="dsx-body">
+      <nav class="dsx-nav" id="dsx-nav" aria-label="Design system"></nav>
+      <main class="dsx-main" id="dsx-main" tabindex="-1"></main>
+    </div>
+    <div class="toast-stack" id="toasts" aria-live="polite"></div>
+    <script src="./icons.js"></script>
+    <script src="./captured.js"></script>
+    <script src="./ds.js"></script>
+  </body>
+</html>
