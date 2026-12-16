@@ -186,8 +186,8 @@ page({ id: 'foundations/shape', group: 'Foundations', title: 'Radius & elevation
   render: () => `
   <h1 class="dsx-title">Radius & elevation</h1>
   <p class="dsx-lead">Clyra has no grey rules. Surfaces separate through <b>tone and soft shadow</b>, and corners get rounder as elements get larger.</p>
-  ${section('Radius', `<div class="dsx-radius">${[['--r-sm', '10px', 'Chips, inputs in tables'], ['--r', '12px', 'Menus, small cards'], ['--r-lg', '18px', 'Panels, examples'], ['--r-xl', '22px', 'Cards, modals'], ['999px', 'Pill', 'Buttons, fields, pills']].map(([t, v, u]) => `<div style="border-radius:${t.startsWith('--') ? `var(${t})` : t}"><b>${t.startsWith('--') ? `<code>${t}</code>` : 'Full'}</b>${v} · ${u}</div>`).join('')}</div>`)}
-  ${section('Elevation', `<div class="dsx-radius">${[['--shadow-sm', 'Resting controls, search'], ['--shadow', 'Cards, examples'], ['--shadow-lg', 'Menus, modals, toasts']].map(([t, u]) => `<div style="border-radius:var(--r-xl);box-shadow:var(${t})"><b><code>${t}</code></b>${u}</div>`).join('')}</div>`)}
+  ${section('Radius', `<div class="dsx-shapes">${[['--r-sm', '10px', 'Chips, inputs in tables'], ['--r', '12px', 'Menus, small cards'], ['--r-lg', '18px', 'Panels, examples'], ['--r-xl', '22px', 'Cards, modals'], ['999px', 'Full', 'Buttons, fields, pills']].map(([t, v, u]) => `<button class="dsx-shape" ${t.startsWith('--') ? `data-ds="copytok" data-t="${t}"` : 'data-ds="copyval" data-v="999px"'}><div class="prev"><i class="${t === '999px' ? 'pill' : ''}" style="border-radius:${t.startsWith('--') ? `var(${t})` : t}"></i></div><div class="meta"><b>${t.startsWith('--') ? 'Radius ' + v : 'Full'}</b><code>${t.startsWith('--') ? t : '999px'}</code><small>${u}</small></div></button>`).join('')}</div>`)}
+  ${section('Elevation', `<div class="dsx-shapes">${[['--shadow-sm', 'Small', 'Resting controls, search'], ['--shadow', 'Medium', 'Cards, examples'], ['--shadow-lg', 'Large', 'Menus, modals, toasts']].map(([t, n, u]) => `<button class="dsx-shape" data-ds="copytok" data-t="${t}"><div class="prev"><i class="lift" style="box-shadow:var(${t})"></i></div><div class="meta"><b>${n}</b><code>${t}</code><small>${u}</small></div></button>`).join('')}</div>`)}
   ${dd(`<div class="card pad" style="width:260px">Card on background, separated by shadow</div>`, 'Separate surfaces with tone and elevation.', `<div style="width:260px;padding:18px;border:1px solid #c9cfcd;border-radius:6px;background:var(--surface)">Box drawn with a grey border</div>`, 'Draw grey borders or dividers between content.')}` });
 
 page({ id: 'foundations/motion', group: 'Foundations', title: 'Motion', keywords: 'animation ease transition duration reduced motion',
@@ -559,6 +559,7 @@ document.addEventListener('click', (e) => {
   else if (k === 'code') { const ex = t.closest('.dsx-example'); ex.classList.toggle('show-code'); t.innerHTML = `${I('code', 14)}${ex.classList.contains('show-code') ? 'Hide code' : 'Show code'}`; }
   else if (k === 'copy') copy(CODES[+t.dataset.i], 'Code copied');
   else if (k === 'copytok') copy(`var(${t.dataset.t})`, 'Token copied');
+  else if (k === 'copyval') copy(t.dataset.v, 'Value copied');
   else if (k === 'copyicon') copy(`icon('${t.dataset.n}', 16)`, 'Icon copied');
   else if (k === 'toggle') t.classList.toggle('on');
   else if (k === 'tab') { location.hash = t.dataset.href; }
