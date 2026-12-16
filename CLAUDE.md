@@ -16,6 +16,7 @@ Front-end design prototype of Clyra, a data-language platform: connect tables, r
 | `tokens.css`, `tokens.json` | Design tokens, the single source for colour, type, spacing, radius, elevation and motion. Light on `:root`, dark overrides on `[data-theme="dark"]`. |
 | `styles.css` | Components and layout. Reads values from tokens. |
 | `design-system/` | Docs site. Uses the app's real `tokens.css` and `styles.css`. `captured.js` and `icons.js` are generated. |
+| `ui/` | Web components package: `ui/src/components.js` (source), `ui/clyra-ui.js` (build, with the app's icons). `package.json` at the root makes the repo installable with `npm install github:leonardobressan-99/clyra`. |
 | `tools/` | CSS consolidation, the computed-style diff, the component capture script. See `tools/README.md`. |
 | `docs/` | README screenshots. |
 
@@ -27,6 +28,10 @@ cat src/01-core.js src/02-data.js src/03-shell.js src/04-pages.js src/05-overlay
 
 # Run locally (any static server)
 python3 -m http.server 8765   # then open http://127.0.0.1:8765/ and /design-system/
+
+# Rebuild the web components after changing ui/src/ or the icons in src/01-core.js
+node tools/build-ui.js
+python3 tools/ui-test.py   # must end with "42 of 42 cases identical" (needs the local server)
 
 # Refresh the design-system examples after changing app markup or icons
 python3 tools/capture-components.py
@@ -69,6 +74,7 @@ Python tools need `playwright` (Chromium); the CSS tools need `npm i postcss@8 p
 
 - Use tokens, never literal values. If a value is missing, add a token to `tokens.css` (and `tokens.json`).
 - Edit `src/`, then rebuild `app.js`. Edit CSS in `styles.css` / `tokens.css` directly.
+- `<clyra-*>` web components must render exactly the app's markup. When you change a component's markup in `src/`, update `ui/src/components.js` and the reference cases in `tools/ui-test.py` together.
 - After a visual change to a component, rerun `tools/capture-components.py` so the design system shows it, and update the changelog in `design-system/ds.js`.
 - Before pushing, open every route and the design system and check the console for errors.
 - Commit messages: imperative subject, a short body saying why.

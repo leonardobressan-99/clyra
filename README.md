@@ -21,6 +21,12 @@ Clyra's foundations, components, patterns and templates are documented in [`desi
 - **Patterns and templates**: Ask Clyra, things to do, answers with charts, run progress, endpoint health, the trust ledger and full pages from the running prototype.
 - **Tokens**: [`tokens.css`](tokens.css) and [`tokens.json`](tokens.json), the single source for colour, type, spacing, radius, elevation and motion in light and dark.
 
+- **For developers**: the repo is an installable package with four web components, `<clyra-button>`, `<clyra-pill>`, `<clyra-field>` and `<clyra-card>`, that work in any framework. A test proves each one renders exactly like the app. See [`ui/`](ui/README.md).
+
+```sh
+npm install github:leonardobressan-99/clyra
+```
+
 The stylesheet was consolidated around these tokens and checked with a computed-style diff over about 100 screens and states (see [`tools/`](tools/)).
 
 ## What you can try

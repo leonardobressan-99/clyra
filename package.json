@@ -1,0 +1,22 @@
+{
+  "name": "clyra-ui",
+  "version": "1.2.0",
+  "description": "Clyra design system: tokens, component styles and web components.",
+  "license": "UNLICENSED",
+  "author": "Leonardo Bressan",
+  "repository": { "type": "git", "url": "https://github.com/leonardobressan-99/clyra.git" },
+  "homepage": "https://leonardobressan-99.github.io/clyra/design-system/#/get-started/developers",
+  "main": "ui/clyra-ui.js",
+  "exports": {
+    ".": "./ui/clyra-ui.js",
+    "./tokens.css": "./tokens.css",
+    "./tokens.json": "./tokens.json",
+    "./styles.css": "./styles.css"
+  },
+  "files": ["tokens.css", "tokens.json", "styles.css", "ui/clyra-ui.js", "ui/README.md"],
+  "sideEffects": true,
+  "scripts": {
+    "build": "cat src/01-core.js src/02-data.js src/03-shell.js src/04-pages.js src/05-overlays.js src/06-actions.js > app.js && node --check app.js && node tools/build-ui.js",
+    "serve": "python3 -m http.server 8765"
+  }
+}
