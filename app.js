@@ -981,7 +981,7 @@ function lineChart(vals, { w = 600, h = 150, accent = true, id = 'c' } = {}) {
     <path class="grid" d="M0 ${h * .25}H${w}M0 ${h * .5}H${w}M0 ${h * .75}H${w}"/>
     <path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#g${id})"/>
     <path class="line ${accent ? 'accent' : ''}" d="${d}" vector-effect="non-scaling-stroke"/>
-    <circle cx="${last[0]}" cy="${last[1]}" r="4" style="fill:var(--accent)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
 function sparkline(vals) {
@@ -1316,9 +1316,9 @@ function resultView(run) {
     <article class="card">
       <div class="card-head"><div><div class="eyebrow">${m.kind === 'classification' ? 'Confusion matrix' : 'Baseline comparison'}</div><h3>${m.kind === 'classification' ? 'Held-out predictions' : 'Clyra vs gradient boosting'}</h3></div></div>
       <div class="card-body">${m.kind === 'classification' ? `<div class="cm"><span></span><span class="h">pred · negative</span><span class="h">pred · positive</span>
-        <span class="h">actual · neg</span><span class="c" style="background:var(--surface-3)">${num(m.cm[0][0])}</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(m.cm[0][1])}</span>
-        <span class="h">actual · pos</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(m.cm[1][0])}</span><span class="c" style="background:var(--btn-primary);color:var(--btn-primary-ink)">${num(m.cm[1][1])}</span></div>`
-      : `<div class="bars"><div class="bar-row"><span>clyra · ${run.base}</span><div class="track"><i style="width:${m.primary * 100}%"></i></div><b>${fmtP(m.primaryName, m.primary)}</b></div><div class="bar-row"><span>gbm baseline</span><div class="track"><i style="width:${m.baseline * 100}%;background:var(--faint)"></i></div><b>${fmtP(m.primaryName, m.baseline)}</b></div></div>`}</div>
+        <span class="h">actual · neg</span><span class="c ok-cell">${num(m.cm[0][0])}</span><span class="c err-cell">${num(m.cm[0][1])}</span>
+        <span class="h">actual · pos</span><span class="c err-cell">${num(m.cm[1][0])}</span><span class="c ok-cell">${num(m.cm[1][1])}</span></div>`
+      : `<div class="bars"><div class="bar-row"><span>clyra · ${run.base}</span><div class="track"><i style="width:${m.primary * 100}%"></i></div><b>${fmtP(m.primaryName, m.primary)}</b></div><div class="bar-row"><span>gbm baseline</span><div class="track"><i style="width:${m.baseline * 100}%;background:var(--cc-3)"></i></div><b>${fmtP(m.primaryName, m.baseline)}</b></div></div>`}</div>
     </article>
   </section>` : ''}
 
@@ -1620,7 +1620,7 @@ function chartHTML(cid) {
     if (c.marker && c.marker.i >= start) { const mx = X(c.marker.i - start); body += `<line class="cc-marker" x1="${mx}" x2="${mx}" y1="${T}" y2="${H - B}"/><text class="cc-mlab" x="${mx + 6}" y="${T + 10}">${esc(c.marker.label)}</text>`; }
     vis.forEach((s) => {
       const d = s.values.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-      body += `<path class="cc-line" d="${d}" style="stroke:${CC_COLORS[s.i]}"/>`;
+      body += `<path class="cc-line s${s.i}" d="${d}" style="stroke:${CC_COLORS[s.i]}"/>`;
       body += s.values.map((v, i) => `<circle class="cc-dot" data-i="${i}" cx="${X(i)}" cy="${y(v)}" r="4.5" style="fill:${CC_COLORS[s.i]}"/>`).join('');
     });
     body += `<line class="cc-cross" x1="0" x2="0" y1="${T}" y2="${H - B}"/>`;
@@ -1836,7 +1836,7 @@ age: int 50-74
 programme: cat Breast,Cervical,Bowel
 attended: bool">${esc(g.colDefs)}</textarea><span class="hint">one column per line · name: type [range]</span>`}</div>
           <div class="field full"><div class="row between"><label>Data description</label><span class="row" style="font-size:12px;color:var(--muted)">Use Python <button class="switch ${g.python ? 'on' : ''}" data-action="m-gen-python" aria-label="Use Python"></button></span></div>
-          ${g.python ? `<textarea class="textarea mono" style="font-size:11.5px;min-height:120px;background:var(--term);color:var(--term-ink);border-color:#000" data-input="m-gen:code">${esc(g.code)}</textarea>` : `<textarea class="textarea" placeholder="Describe the table, e.g. bowel screening invitations for adults aged 50–74 with IMD decile, invite channel, prior attendance and an attended flag that falls with deprivation." data-input="m-gen:desc2">${esc(g.desc2)}</textarea>`}</div>`
+          ${g.python ? `<textarea class="textarea mono" style="font-size:11.5px;min-height:120px;background:var(--term);color:var(--term-ink);border-color:var(--term-2)" data-input="m-gen:code">${esc(g.code)}</textarea>` : `<textarea class="textarea" placeholder="Describe the table, e.g. bowel screening invitations for adults aged 50–74 with IMD decile, invite channel, prior attendance and an attended flag that falls with deprivation." data-input="m-gen:desc2">${esc(g.desc2)}</textarea>`}</div>`
         : `<div class="field full"><label>Privacy noise</label><input type="range" class="range" min="0" max="10" value="${g.noise}" data-input="m-gen:noise" /><span class="hint">ε = ${(g.noise / 2).toFixed(1)} · ${g.noise > 6 ? 'strong privacy, lower fidelity' : g.noise > 2 ? 'balanced' : 'high fidelity'} · ${seedDs ? `learns ${seedDs.ncols} columns from ${esc(seedDs.name)}` : ''}</span></div>`}
       </div>
       ${g.preview ? `<div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:8px">Preview · 5 of ${num(g.rows)} rows</div><div class="tbl-wrap" style="border:1px solid var(--line);border-radius:var(--r)"><table class="tbl data compact"><thead><tr>${g.preview.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${g.preview.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}`;
@@ -1980,7 +1980,7 @@ MODALS.report = () => {
     <div class="drawer-body">
       <div class="drawer-section"><h4>Held-out metrics</h4><div class="metric-big" style="border:1px solid var(--line-2);border-radius:var(--r)">${r.metrics.list.slice(0, 4).map(([k, v]) => `<div><small>${k}</small><b style="font-size:20px">${fmtMetric(k, v)}</b></div>`).join('')}</div>
         <p class="footnote" style="margin:8px 0 0">baseline (GBM, same split): ${fmtP(r.metrics.primaryName, r.metrics.baseline)} · lift +${((r.metrics.primary - r.metrics.baseline) * 100).toFixed(1)} pts</p></div>
-      ${r.metrics.cm ? `<div class="drawer-section"><h4>Confusion matrix</h4><div class="cm"><span></span><span class="h">pred · neg</span><span class="h">pred · pos</span><span class="h">actual · neg</span><span class="c" style="background:var(--surface-3)">${num(r.metrics.cm[0][0])}</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(r.metrics.cm[0][1])}</span><span class="h">actual · pos</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(r.metrics.cm[1][0])}</span><span class="c" style="background:var(--btn-primary);color:var(--btn-primary-ink)">${num(r.metrics.cm[1][1])}</span></div></div>` : ''}
+      ${r.metrics.cm ? `<div class="drawer-section"><h4>Confusion matrix</h4><div class="cm"><span></span><span class="h">pred · neg</span><span class="h">pred · pos</span><span class="h">actual · neg</span><span class="c ok-cell">${num(r.metrics.cm[0][0])}</span><span class="c err-cell">${num(r.metrics.cm[0][1])}</span><span class="h">actual · pos</span><span class="c err-cell">${num(r.metrics.cm[1][0])}</span><span class="c ok-cell">${num(r.metrics.cm[1][1])}</span></div></div>` : ''}
       <div class="drawer-section"><h4>Provenance</h4><dl class="review-list">
         <dt>run</dt><dd><button class="link-btn" data-action="nav" data-to="run/${r.runId}">${r.runId} ${icon('arrow', 12)}</button></dd>
         <dt>base</dt><dd class="mono">${r.base}</dd><dt>task · target</dt><dd>${r.task} · <span class="mono">${r.target || '—'}</span></dd>

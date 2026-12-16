@@ -28,7 +28,7 @@ function lineChart(vals, { w = 600, h = 150, accent = true, id = 'c' } = {}) {
     <path class="grid" d="M0 ${h * .25}H${w}M0 ${h * .5}H${w}M0 ${h * .75}H${w}"/>
     <path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#g${id})"/>
     <path class="line ${accent ? 'accent' : ''}" d="${d}" vector-effect="non-scaling-stroke"/>
-    <circle cx="${last[0]}" cy="${last[1]}" r="4" style="fill:var(--accent)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
 function sparkline(vals) {
@@ -363,9 +363,9 @@ function resultView(run) {
     <article class="card">
       <div class="card-head"><div><div class="eyebrow">${m.kind === 'classification' ? 'Confusion matrix' : 'Baseline comparison'}</div><h3>${m.kind === 'classification' ? 'Held-out predictions' : 'Clyra vs gradient boosting'}</h3></div></div>
       <div class="card-body">${m.kind === 'classification' ? `<div class="cm"><span></span><span class="h">pred · negative</span><span class="h">pred · positive</span>
-        <span class="h">actual · neg</span><span class="c" style="background:var(--surface-3)">${num(m.cm[0][0])}</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(m.cm[0][1])}</span>
-        <span class="h">actual · pos</span><span class="c" style="background:var(--accent-pale);color:var(--accent)">${num(m.cm[1][0])}</span><span class="c" style="background:var(--btn-primary);color:var(--btn-primary-ink)">${num(m.cm[1][1])}</span></div>`
-      : `<div class="bars"><div class="bar-row"><span>clyra · ${run.base}</span><div class="track"><i style="width:${m.primary * 100}%"></i></div><b>${fmtP(m.primaryName, m.primary)}</b></div><div class="bar-row"><span>gbm baseline</span><div class="track"><i style="width:${m.baseline * 100}%;background:var(--faint)"></i></div><b>${fmtP(m.primaryName, m.baseline)}</b></div></div>`}</div>
+        <span class="h">actual · neg</span><span class="c ok-cell">${num(m.cm[0][0])}</span><span class="c err-cell">${num(m.cm[0][1])}</span>
+        <span class="h">actual · pos</span><span class="c err-cell">${num(m.cm[1][0])}</span><span class="c ok-cell">${num(m.cm[1][1])}</span></div>`
+      : `<div class="bars"><div class="bar-row"><span>clyra · ${run.base}</span><div class="track"><i style="width:${m.primary * 100}%"></i></div><b>${fmtP(m.primaryName, m.primary)}</b></div><div class="bar-row"><span>gbm baseline</span><div class="track"><i style="width:${m.baseline * 100}%;background:var(--cc-3)"></i></div><b>${fmtP(m.primaryName, m.baseline)}</b></div></div>`}</div>
     </article>
   </section>` : ''}
 
@@ -667,7 +667,7 @@ function chartHTML(cid) {
     if (c.marker && c.marker.i >= start) { const mx = X(c.marker.i - start); body += `<line class="cc-marker" x1="${mx}" x2="${mx}" y1="${T}" y2="${H - B}"/><text class="cc-mlab" x="${mx + 6}" y="${T + 10}">${esc(c.marker.label)}</text>`; }
     vis.forEach((s) => {
       const d = s.values.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-      body += `<path class="cc-line" d="${d}" style="stroke:${CC_COLORS[s.i]}"/>`;
+      body += `<path class="cc-line s${s.i}" d="${d}" style="stroke:${CC_COLORS[s.i]}"/>`;
       body += s.values.map((v, i) => `<circle class="cc-dot" data-i="${i}" cx="${X(i)}" cy="${y(v)}" r="4.5" style="fill:${CC_COLORS[s.i]}"/>`).join('');
     });
     body += `<line class="cc-cross" x1="0" x2="0" y1="${T}" y2="${H - B}"/>`;

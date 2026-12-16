@@ -17,7 +17,10 @@ const report = args.includes('--report');
 const [inCss, ...rest] = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--out');
 const corpus = rest.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const words = new Set(corpus.match(/[A-Za-z0-9_-]+/g));
-const DYNAMIC_PREFIXES = ['sev-', 'live-', 'console-'];
+// Class names built at runtime, like class="cc-line s${i}" or "sev-${x}": keep any class that
+// starts with a prefix written right before a template placeholder inside a class attribute.
+const DYNAMIC_PREFIXES = ['sev-', 'live-', 'console-', ...new Set((corpus.match(/class=(["'`])[^"'`]*\1/g) || []).flatMap((a) => (a.match(/([A-Za-z][\w-]*)\$\{/g) || []).map((m) => m.slice(0, -2))))];
+const isDynamic = (name) => DYNAMIC_PREFIXES.some((p) => name.startsWith(p) && (p.endsWith('-') || /^\d+$/.test(name.slice(p.length))));
 
 const root = postcss.parse(fs.readFileSync(inCss, 'utf8'));
 const stats = { before: { rules: 0, decls: 0, important: 0 }, tokensMoved: 0, tokensDropped: [], dead: 0, merged: 0, unusedSelectors: [] };
@@ -61,7 +64,8 @@ const GROUPS = [
   ['Brand', /^--(brand|brand-2|brand-surface|sage|sage-2|accent|accent-ink|accent-pale|accent-line|btn-primary|btn-primary-ink)$/],
   ['Status', /^--(ok|ok-pale|warn|warn-pale|err|err-pale|info|info-pale)$/],
   ['Data visualisation', /^--cc-/],
-  ['Code and console', /^--(term|term-2|term-ink|term-dim|code)$/],
+  ['Accessibility', /^--(control-border|divider|focus-ring.*|row-selected)$/],
+  ['Code and console', /^--(term.*|code)$/],
   ['Type', /^--(sans|display|mono)$/],
   ['Radius', /^--r(-|$)/],
   ['Elevation', /^--shadow/],
@@ -165,7 +169,7 @@ const unusedSel = (s) => {
   sp((sel) => sel.walk((n) => {
     if (n.type === 'class' || n.type === 'id') {
       const name = n.value;
-      if (!words.has(name) && !DYNAMIC_PREFIXES.some((p) => name.startsWith(p))) unused = true;
+      if (!words.has(name) && !isDynamic(name)) unused = true;
     }
   })).processSync(s);
   return unused;
@@ -193,4 +197,5 @@ out = header + out.replace(/\n{3,}/g, '\n\n');
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(outDir + '/tokens.css', tokensCss);
 fs.writeFileSync(outDir + '/styles.css', out);
+if (report) console.log('dynamic class prefixes:', DYNAMIC_PREFIXES.join(' '));
 console.log(JSON.stringify({ before: stats.before, after, tokensMoved: stats.tokensMoved, tokensKept: [...light.keys()].filter(keep).length, tokensDropped: stats.tokensDropped, dead: stats.dead, merged: stats.merged, unused: report ? stats.unusedSelectors : stats.unusedSelectors.length }, null, 1));

@@ -56,13 +56,14 @@ Python tools need `playwright` (Chromium); the CSS tools need `npm i postcss@8 p
 
 ## Design rules
 
-- Evergreen theme: brand ink green `#161e1e` (`--brand-surface`), sage `#a3afaf`, near-white surfaces. Colour other than brand is only for state, always paired with a word.
-- No grey borders or divider lines; separate with spacing, tone and soft shadows.
+- Palette: anthracite `#161e1e` (`--brand-surface`), grey scale and white. Status colours are muted, low-chroma tones; colour other than brand is only for state, always paired with a word.
+- Accessibility is a hard rule: every text colour passes WCAG 2.2 AA (4.5:1) on every surface; control boundaries (`--control-border`) and focus rings (`--focus-ring`) pass 3:1. Chart series differ by line style as well as tone.
+- No boxes drawn around content: group with spacing, tone and soft shadows. Lines are only for control boundaries, focus and the thin `--divider` under tabs and above footers.
 - Space Grotesk (weight 500) for titles only; Inter for everything else; `--code` monospace only for code, console and keys.
 - Sentence case everywhere. **No em dashes in UI sentences.**
-- Pill-shaped controls (buttons, fields, pills); cards use `--r-xl`.
+- Pill-shaped controls (buttons of every size, fields, pills); cards use `--r-xl`.
 - One dark block per screen at most (sidebar aside): the KPI band on the overview.
-- Every page keeps the privacy note "All names and data are simulated for privacy." in the sidebar.
+- The sidebar keeps the privacy note "All names and data are simulated for privacy."
 
 ## Working rules
 

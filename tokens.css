@@ -19,8 +19,8 @@
   /* Ink */
   --ink: #161e1e;
   --ink-2: #364242;
-  --muted: #637070;
-  --faint: #97a2a1;
+  --muted: #566363;
+  --faint: #5f6c6b;
 
   /* Lines and tracks */
   --line: transparent;
@@ -29,37 +29,48 @@
   --track: #e4e8e6;
 
   /* Brand */
-  --accent: #161e1e;
-  --accent-ink: #0b1111;
-  --accent-pale: #e5eae8;
   --accent-line: rgba(22, 30, 30, .16);
   --btn-primary: #161e1e;
   --btn-primary-ink: #ffffff;
   --brand: #161e1e;
   --brand-2: #1e2828;
   --sage: #a3afaf;
+  --accent: #161e1e;
+  --accent-ink: #0b1111;
+  --accent-pale: #e5eae8;
   --brand-surface: #161e1e;
 
   /* Status */
-  --ok: #248a3d;
-  --ok-pale: #e8f6ec;
-  --warn: #7d6420;
-  --warn-pale: #f3efe3;
-  --err: #d70015;
-  --err-pale: #ffecee;
-  --info: #0066cc;
-  --info-pale: #eaf3ff;
+  --ok: #2e5d50;
+  --ok-pale: #e4ede9;
+  --warn: #6f5a1e;
+  --warn-pale: #f2eee2;
+  --err: #9c3a2e;
+  --err-pale: #f5e8e5;
+  --info: #364242;
+  --info-pale: #eceeeb;
 
   /* Data visualisation */
-  --cc-3: #c2cbc8;
-  --cc-2: #7f938e;
+  --cc-3: #7f8b8a;
+  --cc-2: #5d6f6b;
+
+  /* Accessibility */
+  --control-border: #7f8b8a;
+  --divider: #e4e8e6;
+  --focus-ring: #161e1e;
+  --focus-ring-inverse: #ffffff;
+  --row-selected: #dbe2df;
 
   /* Code and console */
-  --term: #141413;
-  --term-2: #1d1d1b;
-  --term-ink: #d8d7d0;
-  --term-dim: #7d7c75;
+  --term: #121919;
+  --term-2: #1b2424;
+  --term-ink: #dfe5e4;
+  --term-dim: #95a1a0;
   --code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --term-str: #b8c7c3;
+  --term-num: #d3e2dc;
+  --term-ok: #a9cfc1;
+  --term-warn: #ddd0a4;
 
   /* Type */
   --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -131,36 +142,43 @@
   --ink: #eef2f1;
   --ink-2: #c8d0cf;
   --muted: #a3afaf;
-  --faint: #6c7878;
+  --faint: #8e9a99;
 
   /* Lines and tracks */
   --track: #2a3535;
 
   /* Brand */
-  --accent: #d3e2dc;
-  --accent-ink: #eef5f2;
-  --accent-pale: rgba(211, 226, 220, .1);
   --accent-line: rgba(211, 226, 220, .22);
   --btn-primary: #eef2f1;
   --btn-primary-ink: #161e1e;
+  --accent: #d3e2dc;
+  --accent-ink: #eef5f2;
+  --accent-pale: rgba(211, 226, 220, .1);
   --brand-surface: #1f2b2a;
 
   /* Status */
-  --ok: #30d158;
-  --ok-pale: rgba(48, 209, 88, .14);
+  --ok: #8fc2b0;
+  --ok-pale: rgba(143, 194, 176, .12);
   --warn: #d8c48a;
   --warn-pale: rgba(216, 196, 138, .1);
-  --err: #ff453a;
-  --err-pale: rgba(255, 69, 58, .14);
-  --info: #0a84ff;
-  --info-pale: rgba(10, 132, 255, .14);
+  --err: #e8968a;
+  --err-pale: rgba(232, 150, 138, .12);
+  --info: #c8d0cf;
+  --info-pale: rgba(255, 255, 255, .06);
 
   /* Data visualisation */
-  --cc-3: #3f4c4c;
+  --cc-3: #6f7b7a;
+  --cc-2: #7f938e;
+
+  /* Accessibility */
+  --control-border: #6f7b7a;
+  --divider: #2a3535;
+  --focus-ring: #eef2f1;
+  --row-selected: rgba(211, 226, 220, .16);
 
   /* Code and console */
-  --term: #0a0a09;
-  --term-2: #121210;
+  --term: #0b1010;
+  --term-2: #161e1e;
 
   /* Elevation */
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, .6);
