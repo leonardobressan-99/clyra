@@ -1,0 +1,13 @@
+# Local backups and old copies
+_backup-*/
+_v1/
+clyra-github/
+app.js.bak-dates
+
+# Local settings and screenshots
+.claude/settings.local.json
+Screenshot *.png
+
+# System and dependencies
+.DS_Store
+node_modules/
