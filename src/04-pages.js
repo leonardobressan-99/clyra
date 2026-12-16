@@ -432,7 +432,7 @@ function pageQuickRun() {
         <div class="row wrap">${radio('task', 'auto', 'auto')}${radio('task', 'classification', 'classification')}${radio('task', 'regression', 'regression')}${radio('task', 'anomaly', 'anomaly')}</div>
       </div>
       <div class="card-foot">
-        <span class="footnote">${ds.length ? `≈ ${(0.4 + ds.reduce((a, d) => a + d.rows, 0) / 60000).toFixed(1)} CU · ~5s` : 'Select at least one table'}</span>
+        <span class="footnote">${ds.length ? `≈ ${runCost({ mode: 'quick', datasets: ds.map((d) => d.id) }).toFixed(1)} CU · ~5s` : 'Select at least one table'}</span>
         <div class="row"><span class="muted" style="font-size:12px">Want a held-out score and a servable endpoint?</span><button class="link-btn" data-action="qr-to-workspace">Continue in Workspace ${icon('arrow', 14)}</button>${btn('Run', 'qr-run', { cls: 'accent', ico: 'play', disabled: !ds.length || (last && last.status === 'running'), kbd: '⌘↵' })}</div>
       </div>
     </section>
@@ -477,7 +477,7 @@ function pageWizard() {
   const canNext = w.step !== 0 || ds.length > 0;
   const radio = (group, val, label, sub = '') => `<button class="radio ${w[group] === val ? 'on' : ''}" data-action="wiz-set" data-arg="${group}:${val}"><span class="rdot"></span>${label}${sub ? ` <small>${sub}</small>` : ''}</button>`;
   const rows = ds.reduce((a, d) => a + d.rows, 0);
-  const cu = (2 + rows / 9000) * (w.base === 'clyra-2.1-preview' ? 1.6 : w.base === 'clyra-2-mini' ? .5 : 1);
+  const cu = runCost({ mode: 'workspace', datasets: w.datasets, base: w.base });
   let body = '';
   if (w.step === 0) {
     body = `<div class="card-head"><div><div class="eyebrow">Step 1 of 4</div><h2>Choose tables</h2><div class="sub">Pick one or more. The first is the primary table; others are mapped to it without shared keys.</div></div>${btn('Connect', 'connect', { cls: 'sm', ico: 'plus' })}</div>
@@ -513,9 +513,11 @@ function pageWizard() {
         <dt>estimate</dt><dd class="mono">≈ ${cu.toFixed(1)} CU · ~15s · ${(S.usage.limit - S.usage.used).toFixed(1)} CU left</dd>
       </dl></div>`;
   }
+  const banner = w.ask ? `<div class="notice accent wiz-ask ${filling ? 'live' : ''}" tabindex="-1" id="wiz-ask">${icon('spark', 15)}<span class="grow">${filling ? '<b>Ask Clyra is filling this in.</b> You can stop at any time.' : `<b>${w.ask.stopped ? 'You stopped Ask Clyra.' : 'Filled in by Ask Clyra.'}</b> ${w.ask.stopped ? 'Carry on from here yourself.' : 'Check each step. Nothing runs until you launch it.'} <span class="muted">“${esc(w.ask.q)}”</span>`}</span>${filling ? btn('Stop', 'fill-stop', { cls: 'sm' }) + btn('Skip to review', 'fill-skip', { cls: 'sm' }) : w.ask.prev ? btn('Restore my draft', 'fill-restore', { cls: 'sm' }) : ''}</div>` : '';
   return `
   ${pageHead('Workspace · new run', 'New run', 'Configure a persistent run. You’ll get a held-out report and can serve it as an endpoint.')}
-  <div class="wizard">
+  ${banner}
+  <div class="wizard" ${filling ? 'inert' : ''}>
     <nav class="card wiz-steps">${steps.map(([t, s], i) => `<button class="wiz-step ${i === w.step ? 'on' : ''} ${i < w.step ? 'done' : ''}" data-action="wiz-go" data-arg="${i}" ${i > 0 && !ds.length ? 'disabled' : ''}><span class="step-num">${i < w.step ? icon('check', 11, 2.6) : i + 1}</span><span>${t}<small>${esc(s)}</small></span></button>`).join('')}</nav>
     <section class="card">${body}
       <div class="card-foot">${w.step ? btn('Back', 'wiz-go', { arg: w.step - 1, ico: 'left' }) : btn('Cancel', 'wiz-cancel', { cls: 'ghost' })}
@@ -721,6 +723,8 @@ function renderBlocks(blocks) {
     if (b.t === 'chart') return chartBlock(b.c);
     if (b.t === 'h') return `<h4>${b.v}</h4>`;
     if (b.t === 'list') return `<ul>${b.v.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    if (b.t === 'ask') return `<div class="row wrap ask-again">${b.v.map((x) => btn(esc(x), 'chat-suggest', { cls: 'sm', arg: x })).join('')}</div>`;
+    if (b.t === 'run') return `<div class="run-plan"><h4>${esc(b.wiz.name)}</h4><dl>${b.rows.map(([k, v, asked]) => `<dt>${k}</dt><dd>${esc(v)}<span class="tag">${asked ? 'you asked' : 'suggested'}</span></dd>`).join('')}</dl><div class="row wrap">${btn('Fill in the wizard', 'plan-fill', { cls: 'primary sm', arg: b.id, ico: 'spark' })}<span class="hint">≈ ${runCost({ mode: 'workspace', ...b.wiz }).toFixed(1)} CU if you launch it</span></div></div>`;
     if (b.t === 'table') return `<div class="tbl-wrap"><table class="tbl compact"><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return `<p>${b.v}</p>`;
   }).join('');

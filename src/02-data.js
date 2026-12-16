@@ -630,15 +630,63 @@ function makeReport(ep, run, op, version, delta = 0) {
   };
 }
 
+/* ---------- Ask Clyra: prepare a run from a sentence ---------- */
+const RUN_TOPICS = [
+  { re: /follow[- ]?up|abnormal|richiam/, what: 'missed follow-up', name: 'Missed follow-up risk', datasets: ['ds_res', 'ds_pat', 'ds_rem'], targetCol: 'followup_done', task: 'classification', split: 'grouped' },
+  { re: /capacity|utili[sz]ation|mobile unit|slots?\b|capacit/, what: 'clinic capacity', name: 'Clinic capacity forecast', datasets: ['ds_cap', 'ds_inv', 'ds_sites'], targetCol: 'utilisation_pct', task: 'regression', split: 'time' },
+  { re: /anomal|duplicat|unusual|suspicious/, what: 'unusual invitation records', name: 'Invitation anomalies', datasets: ['ds_inv', 'ds_pat'], targetCol: '', task: 'anomaly', split: 'grouped' },
+  { re: /attend|no[- ]show|dna\b|turn up|missed (appointment|screening)|mancat[ae] presenz|assen|presenz/, what: 'non-attendance risk', name: 'Non-attendance risk', datasets: ['ds_inv', 'ds_pat', 'ds_rem', 'ds_imd'], targetCol: 'attended', task: 'classification', split: 'time' },
+  { re: /remind|promemoria/, what: 'reminder response', name: 'Reminder response', datasets: ['ds_rem', 'ds_pat', 'ds_imd'], targetCol: 'opened', task: 'classification', split: 'time' },
+];
+const isRunRequest = (q) => {
+  const s = q.trim().toLowerCase();
+  return !/^(why|how|what|which|when|who|where|perch|come|quale|quando|chi)\b/.test(s) && !/chart|graph|plot|report/.test(s)
+    && /\b(set ?up|prepare|create|start|launch|configure|build|train|make|new|run a|prepar\w*|crea\w*|avvia\w*|lancia\w*|configura\w*|imposta\w*)\b/.test(s) && /\b(run|model|modello)\b/.test(s);
+};
+function planRun(q) {
+  const s = q.toLowerCase();
+  const topic = RUN_TOPICS.find((t) => t.re.test(s));
+  if (!topic) return { blocks: [{ t: 'p', v: 'I can prepare that run, but I need to know what it should predict. Try one of these:' }, { t: 'ask', v: ['Set up a run on non-attendance risk', 'Set up a run on missed follow-up', 'Set up a run on clinic capacity'] }] };
+  const datasets = topic.datasets.filter(dsById);
+  if (datasets[0] !== topic.datasets[0]) return { blocks: [{ t: 'p', v: `To predict ${topic.what} I need a table that is not in your catalogue yet. Connect it on the Data page, then ask me again.` }] };
+  const words = s.replace(/quick run/g, 'run');
+  const named = BASES.slice().reverse().find((b) => new RegExp(`(^|\\s)${b.id.replace(/\./g, '\\.')}(?![\\w-]|\\.\\d)`).test(words));
+  const base = named ? named.id : /fast|quick|cheap|low(er)? cost|\bmini\b|veloc|rapid|economic/.test(words) ? 'clyra-2-mini' : /\bbest\b|accura|preview|precis/.test(words) ? 'clyra-2.1-preview' : '';
+  const pctAsked = /(\d{1,3})\s?%/.exec(s);
+  const holdout = pctAsked ? clamp(Math.round(+pctAsked[1] / 5) * 5, 10, 40) : 20;
+  const split = /time[- ]based|by time|split by date|temporal/.test(s) ? 'time' : /group/.test(s) ? 'grouped' : /random|casual/.test(s) ? 'random' : '';
+  const prog = ['Breast', 'Cervical', 'Bowel'].filter((p) => s.includes(p.toLowerCase()));
+  const wiz = { datasets, target: topic.targetCol ? 'pick' : 'none', targetCol: topic.targetCol, task: topic.task, base: base || 'clyra-2', holdout, split: split || topic.split, name: topic.name };
+  const why = { time: 'scored on the most recent rows', grouped: 'keeps each person on one side', random: 'rows picked at random' };
+  const rows = [
+    ['Predicts', topic.targetCol || 'unusual records', true],
+    ['Tables', datasets.map((id) => dsById(id).name).join(', '), false],
+    ['Task', topic.task, false],
+    ['Base model', `${wiz.base} · ${BASES.find((b) => b.id === wiz.base).note}`, !!base],
+    ['Held-out', `${holdout}%`, !!pctAsked],
+    ['Split', `${wiz.split} · ${why[wiz.split]}`, !!split],
+  ];
+  const notes = [];
+  if (pctAsked && +pctAsked[1] !== holdout) notes.push(`Held-out data goes from 10% to 40% in steps of 5, so I used ${holdout}% instead of ${pctAsked[1]}%.`);
+  if (prog.length) notes.push(`A run cannot be limited to one programme yet, so this one covers breast, cervical and bowel.`);
+  return { plan: true, blocks: [
+    { t: 'p', v: `I prepared a run on <b>${topic.what}</b>. Nothing has started: check it here, and I will fill in the wizard for you.` },
+    { t: 'run', id: uid('plan'), q, wiz, rows },
+    ...notes.map((v) => ({ t: 'p', v })),
+  ] };
+}
+
 /* ---------- Chat answers ---------- */
 function suggestionsFor(ep) {
   const run = ep && runById(ep.runId);
   const st = run?.story;
+  const topic = run && RUN_TOPICS.find((t) => t.targetCol === (run.result?.target || '') && dsById(t.datasets[0]));
+  const runAsk = topic && [`Set up a faster run on ${topic.what}`, 'prepares it, you launch'];
   const out = [[st?.q || 'Which records score highest right now?', 'predictions from the endpoint']];
   if (st?.chartQ) out.push([st.chartQ, 'interactive chart']);
   if (st?.explainId) out.push([`Why was ${st.explainId} flagged?`, 'explain one prediction']);
   else out.push(['What drives the predictions?', 'signals and attribution']);
-  out.push(['How accurate is this endpoint?', 'held-out metrics vs baseline'], ['What can you tell me about my data?', 'tables · key-less links · quality']);
+  out.push(['How accurate is this endpoint?', 'held-out metrics vs baseline'], runAsk || ['What can you tell me about my data?', 'tables · key-less links · quality']);
   return out.slice(0, 4);
 }
 function answerFor(q, ep) {

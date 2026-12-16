@@ -1391,3 +1391,19 @@ h2, h3 { font-weight: 500 !important; letter-spacing: -.02em !important; }
 /* Series are told apart by line style too, not only by grey tone */
 .cc-line.s1 { stroke-dasharray: 7 4; animation: none; }
 .cc-line.s2 { stroke-dasharray: 2 4; animation: none; }
+
+/* ---------- Ask Clyra prepares a run ---------- */
+.run-plan { display: grid; gap: var(--space-3-5); margin: var(--space-1-5) 0 var(--space-3); padding: var(--space-4); border-radius: var(--r-lg); background: var(--surface-2); }
+.run-plan h4 { margin: 0; }
+.run-plan dl { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-2) var(--space-3); margin: 0; }
+.run-plan dt { color: var(--muted); }
+.run-plan dd { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: var(--space-2); margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.run-plan .tag { font-weight: 400; }
+.ask-again { margin-bottom: var(--space-3); }
+.wiz-ask { align-items: center; flex-wrap: wrap; margin-bottom: var(--space-4); outline: none; }
+.wiz-ask.live { position: sticky; top: 72px; z-index: 19; box-shadow: var(--shadow); }
+[data-theme="dark"] .wiz-ask.live { background: var(--surface-3); }
+.wiz-ask .grow { min-width: 220px; }
+.just-filled { scroll-margin: 160px 0 var(--space-6); outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: var(--r); }
+@media (max-width: 760px) { .run-plan dl { grid-template-columns: 1fr; gap: var(--space-0-5); } .run-plan dd { grid-template-columns: 1fr; justify-items: start; gap: var(--space-1); margin-bottom: var(--space-2); } .review-list { grid-template-columns: 92px minmax(0, 1fr); } .review-list > dd { overflow-wrap: anywhere; } }
+[data-theme="dark"] .wiz-ask .btn { background: var(--surface); }

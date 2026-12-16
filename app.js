@@ -759,15 +759,63 @@ function makeReport(ep, run, op, version, delta = 0) {
   };
 }
 
+/* ---------- Ask Clyra: prepare a run from a sentence ---------- */
+const RUN_TOPICS = [
+  { re: /follow[- ]?up|abnormal|richiam/, what: 'missed follow-up', name: 'Missed follow-up risk', datasets: ['ds_res', 'ds_pat', 'ds_rem'], targetCol: 'followup_done', task: 'classification', split: 'grouped' },
+  { re: /capacity|utili[sz]ation|mobile unit|slots?\b|capacit/, what: 'clinic capacity', name: 'Clinic capacity forecast', datasets: ['ds_cap', 'ds_inv', 'ds_sites'], targetCol: 'utilisation_pct', task: 'regression', split: 'time' },
+  { re: /anomal|duplicat|unusual|suspicious/, what: 'unusual invitation records', name: 'Invitation anomalies', datasets: ['ds_inv', 'ds_pat'], targetCol: '', task: 'anomaly', split: 'grouped' },
+  { re: /attend|no[- ]show|dna\b|turn up|missed (appointment|screening)|mancat[ae] presenz|assen|presenz/, what: 'non-attendance risk', name: 'Non-attendance risk', datasets: ['ds_inv', 'ds_pat', 'ds_rem', 'ds_imd'], targetCol: 'attended', task: 'classification', split: 'time' },
+  { re: /remind|promemoria/, what: 'reminder response', name: 'Reminder response', datasets: ['ds_rem', 'ds_pat', 'ds_imd'], targetCol: 'opened', task: 'classification', split: 'time' },
+];
+const isRunRequest = (q) => {
+  const s = q.trim().toLowerCase();
+  return !/^(why|how|what|which|when|who|where|perch|come|quale|quando|chi)\b/.test(s) && !/chart|graph|plot|report/.test(s)
+    && /\b(set ?up|prepare|create|start|launch|configure|build|train|make|new|run a|prepar\w*|crea\w*|avvia\w*|lancia\w*|configura\w*|imposta\w*)\b/.test(s) && /\b(run|model|modello)\b/.test(s);
+};
+function planRun(q) {
+  const s = q.toLowerCase();
+  const topic = RUN_TOPICS.find((t) => t.re.test(s));
+  if (!topic) return { blocks: [{ t: 'p', v: 'I can prepare that run, but I need to know what it should predict. Try one of these:' }, { t: 'ask', v: ['Set up a run on non-attendance risk', 'Set up a run on missed follow-up', 'Set up a run on clinic capacity'] }] };
+  const datasets = topic.datasets.filter(dsById);
+  if (datasets[0] !== topic.datasets[0]) return { blocks: [{ t: 'p', v: `To predict ${topic.what} I need a table that is not in your catalogue yet. Connect it on the Data page, then ask me again.` }] };
+  const words = s.replace(/quick run/g, 'run');
+  const named = BASES.slice().reverse().find((b) => new RegExp(`(^|\\s)${b.id.replace(/\./g, '\\.')}(?![\\w-]|\\.\\d)`).test(words));
+  const base = named ? named.id : /fast|quick|cheap|low(er)? cost|\bmini\b|veloc|rapid|economic/.test(words) ? 'clyra-2-mini' : /\bbest\b|accura|preview|precis/.test(words) ? 'clyra-2.1-preview' : '';
+  const pctAsked = /(\d{1,3})\s?%/.exec(s);
+  const holdout = pctAsked ? clamp(Math.round(+pctAsked[1] / 5) * 5, 10, 40) : 20;
+  const split = /time[- ]based|by time|split by date|temporal/.test(s) ? 'time' : /group/.test(s) ? 'grouped' : /random|casual/.test(s) ? 'random' : '';
+  const prog = ['Breast', 'Cervical', 'Bowel'].filter((p) => s.includes(p.toLowerCase()));
+  const wiz = { datasets, target: topic.targetCol ? 'pick' : 'none', targetCol: topic.targetCol, task: topic.task, base: base || 'clyra-2', holdout, split: split || topic.split, name: topic.name };
+  const why = { time: 'scored on the most recent rows', grouped: 'keeps each person on one side', random: 'rows picked at random' };
+  const rows = [
+    ['Predicts', topic.targetCol || 'unusual records', true],
+    ['Tables', datasets.map((id) => dsById(id).name).join(', '), false],
+    ['Task', topic.task, false],
+    ['Base model', `${wiz.base} · ${BASES.find((b) => b.id === wiz.base).note}`, !!base],
+    ['Held-out', `${holdout}%`, !!pctAsked],
+    ['Split', `${wiz.split} · ${why[wiz.split]}`, !!split],
+  ];
+  const notes = [];
+  if (pctAsked && +pctAsked[1] !== holdout) notes.push(`Held-out data goes from 10% to 40% in steps of 5, so I used ${holdout}% instead of ${pctAsked[1]}%.`);
+  if (prog.length) notes.push(`A run cannot be limited to one programme yet, so this one covers breast, cervical and bowel.`);
+  return { plan: true, blocks: [
+    { t: 'p', v: `I prepared a run on <b>${topic.what}</b>. Nothing has started: check it here, and I will fill in the wizard for you.` },
+    { t: 'run', id: uid('plan'), q, wiz, rows },
+    ...notes.map((v) => ({ t: 'p', v })),
+  ] };
+}
+
 /* ---------- Chat answers ---------- */
 function suggestionsFor(ep) {
   const run = ep && runById(ep.runId);
   const st = run?.story;
+  const topic = run && RUN_TOPICS.find((t) => t.targetCol === (run.result?.target || '') && dsById(t.datasets[0]));
+  const runAsk = topic && [`Set up a faster run on ${topic.what}`, 'prepares it, you launch'];
   const out = [[st?.q || 'Which records score highest right now?', 'predictions from the endpoint']];
   if (st?.chartQ) out.push([st.chartQ, 'interactive chart']);
   if (st?.explainId) out.push([`Why was ${st.explainId} flagged?`, 'explain one prediction']);
   else out.push(['What drives the predictions?', 'signals and attribution']);
-  out.push(['How accurate is this endpoint?', 'held-out metrics vs baseline'], ['What can you tell me about my data?', 'tables · key-less links · quality']);
+  out.push(['How accurate is this endpoint?', 'held-out metrics vs baseline'], runAsk || ['What can you tell me about my data?', 'tables · key-less links · quality']);
   return out.slice(0, 4);
 }
 function answerFor(q, ep) {
@@ -1385,7 +1433,7 @@ function pageQuickRun() {
         <div class="row wrap">${radio('task', 'auto', 'auto')}${radio('task', 'classification', 'classification')}${radio('task', 'regression', 'regression')}${radio('task', 'anomaly', 'anomaly')}</div>
       </div>
       <div class="card-foot">
-        <span class="footnote">${ds.length ? `≈ ${(0.4 + ds.reduce((a, d) => a + d.rows, 0) / 60000).toFixed(1)} CU · ~5s` : 'Select at least one table'}</span>
+        <span class="footnote">${ds.length ? `≈ ${runCost({ mode: 'quick', datasets: ds.map((d) => d.id) }).toFixed(1)} CU · ~5s` : 'Select at least one table'}</span>
         <div class="row"><span class="muted" style="font-size:12px">Want a held-out score and a servable endpoint?</span><button class="link-btn" data-action="qr-to-workspace">Continue in Workspace ${icon('arrow', 14)}</button>${btn('Run', 'qr-run', { cls: 'accent', ico: 'play', disabled: !ds.length || (last && last.status === 'running'), kbd: '⌘↵' })}</div>
       </div>
     </section>
@@ -1430,7 +1478,7 @@ function pageWizard() {
   const canNext = w.step !== 0 || ds.length > 0;
   const radio = (group, val, label, sub = '') => `<button class="radio ${w[group] === val ? 'on' : ''}" data-action="wiz-set" data-arg="${group}:${val}"><span class="rdot"></span>${label}${sub ? ` <small>${sub}</small>` : ''}</button>`;
   const rows = ds.reduce((a, d) => a + d.rows, 0);
-  const cu = (2 + rows / 9000) * (w.base === 'clyra-2.1-preview' ? 1.6 : w.base === 'clyra-2-mini' ? .5 : 1);
+  const cu = runCost({ mode: 'workspace', datasets: w.datasets, base: w.base });
   let body = '';
   if (w.step === 0) {
     body = `<div class="card-head"><div><div class="eyebrow">Step 1 of 4</div><h2>Choose tables</h2><div class="sub">Pick one or more. The first is the primary table; others are mapped to it without shared keys.</div></div>${btn('Connect', 'connect', { cls: 'sm', ico: 'plus' })}</div>
@@ -1466,9 +1514,11 @@ function pageWizard() {
         <dt>estimate</dt><dd class="mono">≈ ${cu.toFixed(1)} CU · ~15s · ${(S.usage.limit - S.usage.used).toFixed(1)} CU left</dd>
       </dl></div>`;
   }
+  const banner = w.ask ? `<div class="notice accent wiz-ask ${filling ? 'live' : ''}" tabindex="-1" id="wiz-ask">${icon('spark', 15)}<span class="grow">${filling ? '<b>Ask Clyra is filling this in.</b> You can stop at any time.' : `<b>${w.ask.stopped ? 'You stopped Ask Clyra.' : 'Filled in by Ask Clyra.'}</b> ${w.ask.stopped ? 'Carry on from here yourself.' : 'Check each step. Nothing runs until you launch it.'} <span class="muted">“${esc(w.ask.q)}”</span>`}</span>${filling ? btn('Stop', 'fill-stop', { cls: 'sm' }) + btn('Skip to review', 'fill-skip', { cls: 'sm' }) : w.ask.prev ? btn('Restore my draft', 'fill-restore', { cls: 'sm' }) : ''}</div>` : '';
   return `
   ${pageHead('Workspace · new run', 'New run', 'Configure a persistent run. You’ll get a held-out report and can serve it as an endpoint.')}
-  <div class="wizard">
+  ${banner}
+  <div class="wizard" ${filling ? 'inert' : ''}>
     <nav class="card wiz-steps">${steps.map(([t, s], i) => `<button class="wiz-step ${i === w.step ? 'on' : ''} ${i < w.step ? 'done' : ''}" data-action="wiz-go" data-arg="${i}" ${i > 0 && !ds.length ? 'disabled' : ''}><span class="step-num">${i < w.step ? icon('check', 11, 2.6) : i + 1}</span><span>${t}<small>${esc(s)}</small></span></button>`).join('')}</nav>
     <section class="card">${body}
       <div class="card-foot">${w.step ? btn('Back', 'wiz-go', { arg: w.step - 1, ico: 'left' }) : btn('Cancel', 'wiz-cancel', { cls: 'ghost' })}
@@ -1674,6 +1724,8 @@ function renderBlocks(blocks) {
     if (b.t === 'chart') return chartBlock(b.c);
     if (b.t === 'h') return `<h4>${b.v}</h4>`;
     if (b.t === 'list') return `<ul>${b.v.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    if (b.t === 'ask') return `<div class="row wrap ask-again">${b.v.map((x) => btn(esc(x), 'chat-suggest', { cls: 'sm', arg: x })).join('')}</div>`;
+    if (b.t === 'run') return `<div class="run-plan"><h4>${esc(b.wiz.name)}</h4><dl>${b.rows.map(([k, v, asked]) => `<dt>${k}</dt><dd>${esc(v)}<span class="tag">${asked ? 'you asked' : 'suggested'}</span></dd>`).join('')}</dl><div class="row wrap">${btn('Fill in the wizard', 'plan-fill', { cls: 'primary sm', arg: b.id, ico: 'spark' })}<span class="hint">≈ ${runCost({ mode: 'workspace', ...b.wiz }).toFixed(1)} CU if you launch it</span></div></div>`;
     if (b.t === 'table') return `<div class="tbl-wrap"><table class="tbl compact"><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     return `<p>${b.v}</p>`;
   }).join('');
@@ -2232,6 +2284,47 @@ function finishEndpointOp(e) {
   }
 }
 
+/* ---------- Ask Clyra fills in the wizard ---------- */
+let filling = null; // null, or { mode: 'play' | 'skip' | 'stop' } while the wizard is being filled in
+const onWizard = () => R.name === 'workspace/new';
+async function fillWizard(plan) {
+  if (filling) return;
+  const p = plan.wiz, old = S.wiz;
+  const prev = old && (old.ask ? old.ask.prev : old.datasets.length ? old : null);
+  const w = S.wiz = { step: 0, datasets: [], target: 'auto', targetCol: '', task: 'auto', base: 'clyra-2', holdout: 20, split: 'random', seed: 42, leakageGuard: true, name: '', ask: { q: plan.q, prev: prev || null } };
+  const me = filling = { mode: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'skip' : 'play' };
+  const moves = [
+    ...p.datasets.filter(dsById).map((id) => [() => w.datasets.push(id), `[data-action="wiz-ds"][data-arg="${id}"]`]),
+    [() => { w.step = 1; }],
+    [() => { w.target = p.target; w.targetCol = p.targetCol; }, p.target === 'pick' ? '[data-change="wiz-targetcol"]' : `[data-arg="target:${p.target}"]`],
+    [() => { w.task = p.task; }, `[data-arg="task:${p.task}"]`],
+    [() => { w.base = p.base; }, '[data-change="wiz-base"]'],
+    [() => { w.name = p.name; }, '[data-input="wiz-name"]'],
+    [() => { w.step = 2; }],
+    [() => { w.holdout = p.holdout; }, '.split-viz'],
+    [() => { w.split = p.split; }, `[data-arg="split:${p.split}"]`],
+    [() => { w.step = 3; }],
+  ];
+  go('workspace/new');
+  await sleep(me.mode === 'play' ? 700 : 60);
+  for (const [move, sel] of moves) {
+    if (me.mode === 'stop' || S.wiz !== w) break;
+    move();
+    if (me.mode !== 'play' || !onWizard()) continue;
+    const held = document.activeElement?.closest('#wiz-ask')?.contains(document.activeElement) && document.activeElement.dataset.action;
+    refresh();
+    if (held) $(`#wiz-ask [data-action="${held}"]`)?.focus();
+    const el = sel && $(`#page ${sel}`);
+    if (el) { el.classList.add('just-filled'); el.scrollIntoView({ block: 'nearest', behavior: w.step ? 'smooth' : 'auto' }); } else window.scrollTo({ top: 0, behavior: 'smooth' });
+    for (let i = 0; i < 11 && me.mode === 'play'; i++) await sleep(50);
+  }
+  filling = null;
+  if (S.wiz !== w) { if (onWizard()) refresh(); return; }
+  w.ask.stopped = me.mode === 'stop';
+  save();
+  if (onWizard()) { refresh(); window.scrollTo({ top: 0 }); $('#wiz-ask')?.focus({ preventScroll: true }); }
+}
+
 /* ---------- Chat ---------- */
 let chatBusy = false;
 async function sendChat(text) {
@@ -2249,14 +2342,15 @@ async function sendChat(text) {
   conv.messages.push({ role: 'user', text });
   chatBusy = true;
   if (R.param !== conv.id) { location.hash = '#/chat/' + conv.id; await sleep(30); } else refresh();
-  const blocks = answerFor(text, ep);
+  const prep = isRunRequest(text) ? planRun(text) : null;
+  const blocks = prep ? prep.blocks : answerFor(text, ep);
   const t0 = now();
   const scroll = $('#chat-scroll');
   let body = null;
   if (scroll && R.param === conv.id) {
     const wrap = document.createElement('div');
     wrap.className = 'msg';
-    wrap.innerHTML = `<span class="ai-ico">${logoMark('inv xs')}</span><div class="ai-body"><div class="typing"><i></i><i></i><i></i></div><div class="ai-meta"><span>querying ${ep.id}…</span></div></div>`;
+    wrap.innerHTML = `<span class="ai-ico">${logoMark('inv xs')}</span><div class="ai-body"><div class="typing"><i></i><i></i><i></i></div><div class="ai-meta"><span>${prep ? 'reading your catalogue' : `querying ${ep.id}`}…</span></div></div>`;
     scroll.appendChild(wrap); scroll.scrollTop = scroll.scrollHeight;
     body = wrap.querySelector('.ai-body');
   }
@@ -2278,8 +2372,8 @@ async function sendChat(text) {
     }
   }
   const p = PROVIDERS.find((x) => x.id === provider);
-  conv.messages.push({ role: 'ai', blocks, meta: `${p.label.toLowerCase()} · ${((now() - t0) / 1000).toFixed(1)}s · ${1 + (blocks.length > 3 ? 1 : 0)} call${blocks.length > 3 ? 's' : ''} to ${ep.id}` });
-  ep.requests += 1;
+  conv.messages.push({ role: 'ai', blocks, meta: `${p.label.toLowerCase()} · ${((now() - t0) / 1000).toFixed(1)}s · ${prep ? 'read the catalogue · no run started' : `${1 + (blocks.length > 3 ? 1 : 0)} call${blocks.length > 3 ? 's' : ''} to ${ep.id}`}` });
+  if (!prep) ep.requests += 1;
   S.flags.chatted = true;
   chatBusy = false;
   if (R.name === 'chat' && R.param === conv.id) refresh(); else save();
@@ -2474,6 +2568,10 @@ const ACTIONS = {
   },
 
   /* Wizard */
+  'plan-fill': (el) => { const plan = S.conversations.flatMap((c) => c.messages).flatMap((m) => m.blocks || []).find((b) => b.id === A(el)); if (plan) fillWizard(plan); },
+  'fill-stop': () => { if (filling) filling.mode = 'stop'; },
+  'fill-skip': () => { if (filling) filling.mode = 'skip'; },
+  'fill-restore': () => { S.wiz = S.wiz.ask.prev; refresh(); },
   'wiz-ds': (el) => { const id = A(el), w = S.wiz; w.datasets = w.datasets.includes(id) ? w.datasets.filter((x) => x !== id) : [...w.datasets, id]; refresh(); },
   'wiz-set': (el) => { const [k, v] = A(el).split(':'); S.wiz[k] = v; if (k === 'target' && v === 'pick' && !S.wiz.targetCol) S.wiz.targetCol = dsById(S.wiz.datasets[0])?.target || ''; refresh(); },
   'wiz-toggle': (el) => { S.wiz[A(el)] = !S.wiz[A(el)]; refresh(); },

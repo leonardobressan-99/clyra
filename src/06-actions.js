@@ -164,6 +164,47 @@ function finishEndpointOp(e) {
   }
 }
 
+/* ---------- Ask Clyra fills in the wizard ---------- */
+let filling = null; // null, or { mode: 'play' | 'skip' | 'stop' } while the wizard is being filled in
+const onWizard = () => R.name === 'workspace/new';
+async function fillWizard(plan) {
+  if (filling) return;
+  const p = plan.wiz, old = S.wiz;
+  const prev = old && (old.ask ? old.ask.prev : old.datasets.length ? old : null);
+  const w = S.wiz = { step: 0, datasets: [], target: 'auto', targetCol: '', task: 'auto', base: 'clyra-2', holdout: 20, split: 'random', seed: 42, leakageGuard: true, name: '', ask: { q: plan.q, prev: prev || null } };
+  const me = filling = { mode: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'skip' : 'play' };
+  const moves = [
+    ...p.datasets.filter(dsById).map((id) => [() => w.datasets.push(id), `[data-action="wiz-ds"][data-arg="${id}"]`]),
+    [() => { w.step = 1; }],
+    [() => { w.target = p.target; w.targetCol = p.targetCol; }, p.target === 'pick' ? '[data-change="wiz-targetcol"]' : `[data-arg="target:${p.target}"]`],
+    [() => { w.task = p.task; }, `[data-arg="task:${p.task}"]`],
+    [() => { w.base = p.base; }, '[data-change="wiz-base"]'],
+    [() => { w.name = p.name; }, '[data-input="wiz-name"]'],
+    [() => { w.step = 2; }],
+    [() => { w.holdout = p.holdout; }, '.split-viz'],
+    [() => { w.split = p.split; }, `[data-arg="split:${p.split}"]`],
+    [() => { w.step = 3; }],
+  ];
+  go('workspace/new');
+  await sleep(me.mode === 'play' ? 700 : 60);
+  for (const [move, sel] of moves) {
+    if (me.mode === 'stop' || S.wiz !== w) break;
+    move();
+    if (me.mode !== 'play' || !onWizard()) continue;
+    const held = document.activeElement?.closest('#wiz-ask')?.contains(document.activeElement) && document.activeElement.dataset.action;
+    refresh();
+    if (held) $(`#wiz-ask [data-action="${held}"]`)?.focus();
+    const el = sel && $(`#page ${sel}`);
+    if (el) { el.classList.add('just-filled'); el.scrollIntoView({ block: 'nearest', behavior: w.step ? 'smooth' : 'auto' }); } else window.scrollTo({ top: 0, behavior: 'smooth' });
+    for (let i = 0; i < 11 && me.mode === 'play'; i++) await sleep(50);
+  }
+  filling = null;
+  if (S.wiz !== w) { if (onWizard()) refresh(); return; }
+  w.ask.stopped = me.mode === 'stop';
+  save();
+  if (onWizard()) { refresh(); window.scrollTo({ top: 0 }); $('#wiz-ask')?.focus({ preventScroll: true }); }
+}
+
 /* ---------- Chat ---------- */
 let chatBusy = false;
 async function sendChat(text) {
@@ -181,14 +222,15 @@ async function sendChat(text) {
   conv.messages.push({ role: 'user', text });
   chatBusy = true;
   if (R.param !== conv.id) { location.hash = '#/chat/' + conv.id; await sleep(30); } else refresh();
-  const blocks = answerFor(text, ep);
+  const prep = isRunRequest(text) ? planRun(text) : null;
+  const blocks = prep ? prep.blocks : answerFor(text, ep);
   const t0 = now();
   const scroll = $('#chat-scroll');
   let body = null;
   if (scroll && R.param === conv.id) {
     const wrap = document.createElement('div');
     wrap.className = 'msg';
-    wrap.innerHTML = `<span class="ai-ico">${logoMark('inv xs')}</span><div class="ai-body"><div class="typing"><i></i><i></i><i></i></div><div class="ai-meta"><span>querying ${ep.id}…</span></div></div>`;
+    wrap.innerHTML = `<span class="ai-ico">${logoMark('inv xs')}</span><div class="ai-body"><div class="typing"><i></i><i></i><i></i></div><div class="ai-meta"><span>${prep ? 'reading your catalogue' : `querying ${ep.id}`}…</span></div></div>`;
     scroll.appendChild(wrap); scroll.scrollTop = scroll.scrollHeight;
     body = wrap.querySelector('.ai-body');
   }
@@ -210,8 +252,8 @@ async function sendChat(text) {
     }
   }
   const p = PROVIDERS.find((x) => x.id === provider);
-  conv.messages.push({ role: 'ai', blocks, meta: `${p.label.toLowerCase()} · ${((now() - t0) / 1000).toFixed(1)}s · ${1 + (blocks.length > 3 ? 1 : 0)} call${blocks.length > 3 ? 's' : ''} to ${ep.id}` });
-  ep.requests += 1;
+  conv.messages.push({ role: 'ai', blocks, meta: `${p.label.toLowerCase()} · ${((now() - t0) / 1000).toFixed(1)}s · ${prep ? 'read the catalogue · no run started' : `${1 + (blocks.length > 3 ? 1 : 0)} call${blocks.length > 3 ? 's' : ''} to ${ep.id}`}` });
+  if (!prep) ep.requests += 1;
   S.flags.chatted = true;
   chatBusy = false;
   if (R.name === 'chat' && R.param === conv.id) refresh(); else save();
@@ -406,6 +448,10 @@ const ACTIONS = {
   },
 
   /* Wizard */
+  'plan-fill': (el) => { const plan = S.conversations.flatMap((c) => c.messages).flatMap((m) => m.blocks || []).find((b) => b.id === A(el)); if (plan) fillWizard(plan); },
+  'fill-stop': () => { if (filling) filling.mode = 'stop'; },
+  'fill-skip': () => { if (filling) filling.mode = 'skip'; },
+  'fill-restore': () => { S.wiz = S.wiz.ask.prev; refresh(); },
   'wiz-ds': (el) => { const id = A(el), w = S.wiz; w.datasets = w.datasets.includes(id) ? w.datasets.filter((x) => x !== id) : [...w.datasets, id]; refresh(); },
   'wiz-set': (el) => { const [k, v] = A(el).split(':'); S.wiz[k] = v; if (k === 'target' && v === 'pick' && !S.wiz.targetCol) S.wiz.targetCol = dsById(S.wiz.datasets[0])?.target || ''; refresh(); },
   'wiz-toggle': (el) => { S.wiz[A(el)] = !S.wiz[A(el)]; refresh(); },
